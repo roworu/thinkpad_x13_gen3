@@ -486,6 +486,8 @@ check_usb() {
       x="$(drv "$i")"
       # 0b: ccid smart card, driven from user space by pcscd
       [[ -z "$x" && "$c" == "0b" ]] && x="pcscd (user space)"
+      # ff from goodix (27c6): fingerprint reader, driven from user space by libfprint
+      [[ -z "$x" && "$c" == "ff" && "$id" == 27c6:* ]] && x="libfprint (user space)"
       if [[ -n "$x" ]]; then
         [[ " $drvs " == *" $x "* ]] || drvs+="$x "
       elif [[ "$c" != "fe" ]]; then
@@ -503,6 +505,9 @@ check_usb() {
       st="$(systemctl is-active pcscd.socket pcscd 2>/dev/null | paste -sd ' ' -)"
       [[ -n "$st" && " $st " != *" active "* ]] \
         && warn "smartcard reader present but pcscd.socket and pcscd are not active"
+    fi
+    if [[ "$drvs" == *libfprint* ]] && ! command -v fprintd-list >/dev/null 2>&1; then
+      warn "fingerprint reader present but fprintd is not installed"
     fi
   done
 
@@ -794,6 +799,14 @@ check_bios() {
     esac
   done <<<"$out"
   [[ "$bad" -eq 1 ]] || ok "no failing hsi attributes"
+
+  # reads cached metadata, so run fwupdmgr refresh first for a current answer
+  out="$(timeout 20 fwupdmgr get-updates 2>/dev/null | sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g')" || true
+  if grep -q "Upgrade available" <<<"$out"; then
+    warn "firmware updates pending - run: fwupdmgr update"
+  elif [[ -n "$out" ]]; then
+    ok "no firmware updates pending (cached metadata)"
+  fi
 }
 
 check_kernel_log() {
