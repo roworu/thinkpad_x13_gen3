@@ -6,10 +6,7 @@
 set -uo pipefail
 
 CONF_DIR="$HOME/.config/pipewire/pipewire.conf.d"
-AUDIO_MODPROBE="/etc/modprobe.d/audio-powersave.conf"
 WIFI_NM_CONF="/etc/NetworkManager/conf.d/wifi-powersave.conf"
-AUDIO_POWER_SAVE="/sys/module/snd_hda_intel/parameters/power_save"
-HDA_DRIVER_DIR="/sys/bus/pci/drivers/snd_hda_intel"
 BAT="/sys/class/power_supply/BAT0"
 
 problems=0
@@ -635,40 +632,14 @@ check_mic() {
 }
 
 check_power() {
-  local value state iface
+  local state iface
 
   printf '\nPower tweaks:\n'
-
-  if [[ -f "$AUDIO_MODPROBE" ]]; then
-    ok "audio power-save conf installed"
-  else
-    miss "missing $AUDIO_MODPROBE"
-  fi
 
   if [[ -f "$WIFI_NM_CONF" ]]; then
     ok "wifi power-save conf installed"
   else
     miss "missing $WIFI_NM_CONF"
-  fi
-
-  # snd_hda_intel only governs the codec when it owns the audio device; a
-  # sof-bound device ignores the knob, so report the conf as inert there.
-  # no driver dir means the module is not loaded: the param file decides.
-  if [[ ! -d "$HDA_DRIVER_DIR" ]] || compgen -G "$HDA_DRIVER_DIR/0000:*" >/dev/null; then
-    if [[ -r "$AUDIO_POWER_SAVE" ]]; then
-      value="$(cat "$AUDIO_POWER_SAVE")"
-      if [[ "$value" == "1" ]]; then
-        ok "audio codec power_save active"
-      else
-        miss "audio codec power_save=$value (expected 1 - reboot or re-run)"
-      fi
-    else
-      warn "cannot read $AUDIO_POWER_SAVE (snd_hda_intel not loaded?)"
-    fi
-  elif compgen -G "/sys/bus/pci/drivers/sof-*/0000:*" >/dev/null; then
-    warn "audio power-save conf is inert here: the sof driver owns the audio device"
-  else
-    warn "snd_hda_intel is bound to no audio device - the conf has no effect"
   fi
 
   if command -v iw >/dev/null 2>&1; then
