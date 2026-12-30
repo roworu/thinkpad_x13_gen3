@@ -7,7 +7,7 @@ behavior after Linux install.
   Windows driver (PipeWire filter-chain).
 - **`sound/mic/`** - RNNoise background-noise suppression on the internal
   mic (PipeWire filter-chain).
-- **`power/`** - power-saving tweaks.
+- **`power/`** - WiFi power save, suspend fix, battery limit, zram size.
 
 See each folder `README.md` for what it does, why, and how to
 install or tune it.
@@ -33,6 +33,7 @@ build it from source or install it from a COPR.
 sound/speakers/install.sh
 sound/mic/install.sh
 sudo power/install.sh
+sudo power/reboot-fixes.sh apply   # then reboot
 ```
 
 ## Status
